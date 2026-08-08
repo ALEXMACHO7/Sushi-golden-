@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Barra de Sushi Único - Súper Dinámica</title>
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            background: #0f172a;
+            color: white;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            overflow: hidden;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        .pantalla {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.98);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .oculto { display: none !important; }
+        #menu-principal {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .tarjeta-juego {
+            background: #1e293b;
+            border: 3px solid #334155;
+            border-radius: 15px;
+            padding: 25px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            max-width: 280px;
+            width: 100%;
+        }
+        .tarjeta-juego.completado {
+            background: #064e3b;
+            border-color: #059669;
+            opacity: 0.8;
+            cursor: default;
+        }
+        .contenedor-sushi {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #0f172a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 90;
+            padding: 20px 0;
+            box-sizing: border-box;
+        }
+        .panel-superior {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px 10px;
+            background: rgba(15, 23, 42, 0.9);
+            box-sizing: border-box;
+            border-bottom: 3px solid #334155;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .caja-info {
+            background: #334155;
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: 2px solid #475569;
+        }
+        .zona-interactiva {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            width: 100%;
+            cursor: pointer;
+        }
+        #sushis-contenedor {
+            font-size: 60px;
+            transition: transform 0.1s ease;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.6));
+            margin-bottom: 15px;
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            max-width: 320px;
+            min-height: 90px;
+            align-items: center;
+        }
+        .sushi-pieza {
+            animation: flotar 1.5s ease-in-out infinite alternate;
+        }
+        @keyframes flotar {
+            0% { transform: translateY(0px) scale(1); }
+            100% { transform: translateY(-6px) scale(1.05); }
+        }
+        @keyframes destelloAnim {
+            0% { transform: scale(0.8); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        .efecto-destello {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, #38bdf8 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: destelloAnim 0.4s ease-out forwards;
+        }
+        @keyframes caerEstrella {
+            0% { transform: translateY(-50px) scale(0.5); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(40px) scale(1.2); opacity: 0; }
+        }
+        .cometa-estrella {
+            position: absolute;
+            font-size: 24px;
+            pointer-events: none;
+            animation: caerEstrella 0.6s ease-out forwards;
+            z-index: 95;
+        }
+        .btn-accion-principal {
+            background: linear-gradient(135deg, #10b981, #047857);
+            color: white;
+            border: none;
+            padding: 14px 25px;
+            font-weight: bold;
+            font-size: 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MENÚ PRINCIPAL -->
+    <div id="menu-principal">
+        <h1 style="color: #38bdf8; margin-bottom: 5px; font-size: 22px;">🍣 Sushi Único Dinámico</h1>
+        <p style="color: #cbd5e1; font-size: 13px; margin-bottom: 20px; text-align: center; padding: 0 10px;">¡Abre tu intento único de sushi con divisiones dinámicas, lluvia de estrellas y nuevos premios!</p>
+        <div class="tarjeta-juego" id="tarjeta-sushi" onclick="verificarYComenzar()">
+            <div style="font-size:38px; margin-bottom:8px;">🍣</div>
+            <div style="font-size:15px; font-weight:bold; color:white;">Abrir Sushi Único</div>
+            <div id="estado-sushi" style="font-size:12px; color:#cbd5e1; margin-top:8px; font-weight:bold;">▶️ Jugar Ahora</div>
+        </div>
+    </div>
+
+    <!-- MINIJUEGO DE SUSHI ÚNICO (3 toques) -->
+    <div id="mg-sushi" class="contenedor-sushi oculto">
+        <div class="panel-superior">
+            <div class="caja-info">⚡ Toques: <span id="num-toques">0</span>/3</div>
+        </div>
+
+        <div class="zona-interactiva" id="zona-clic" onclick="tocarSushi(event)">
+            <div id="sushi-mensaje" style="font-size: 16px; font-weight: bold; color: #38bdf8; margin-bottom: 10px; text-align: center; padding: 0 15px;">¡Toca 3 veces para abrir tu sushi!</div>
+            <div id="sushis-contenedor">
+                <div class="sushi-pieza">🍣</div>
+            </div>
+            <div style="font-size: 12px; color: #94a3b8; margin-top: 15px;">(Toca la pantalla)</div>
+        </div>
+    </div>
+
+    <!-- PANTALLA DE RESULTADO FINAL (O GUARDADO) -->
+    <div id="pantalla-resultado" class="pantalla oculto">
+        <div style="background: #1e293b; border: 3px solid #334155; border-radius: 20px; padding: 25px; max-width: 300px; width: 100%; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <h1 id="titulo-resultado" style="color: #38bdf8; font-size: 20px; margin-top: 0;">🎉 ¡Premio Obtenido!</h1>
+            <p id="subtitulo-resultado" style="color: #cbd5e1; font-size: 13px; margin-bottom: 15px;">Este es el premio que conseguiste:</p>
+            
+            <div style="background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 15px; margin-bottom: 20px;">
+                <div style="font-size: 13px; color: #94a3b8;" id="etiqueta-caja-premio">Premio exclusivo:</div>
+                <div id="resultado-premio-texto" style="font-size: 17px; font-weight: bold; color: #f59e0b; margin-top: 8px;">🎁 Premio</div>
+            </div>
+
+            <button class="btn-accion-principal" onclick="location.reload()">Aceptar</button>
+        </div>
+    </div>
+
+    <script>
+        const CLAVE_SUSHI_UNICO = 'feria_sushi_unico_dinamico_v1';
+        let datosJuego = JSON.parse(localStorage.getItem(CLAVE_SUSHI_UNICO)) || {
+            completado: false,
+            premioObtenido: ''
+        };
+
+        // Si ya se jugó previamente, se muestra directamente el resultado guardado sin reiniciar
+        if (datosJuego.completado) {
+            document.getElementById('menu-principal').style.display = 'none';
+            document.getElementById('titulo-resultado').innerText = "✅ Ya reclamado";
+            document.getElementById('subtitulo-resultado').innerText = "Ya utilizaste tu intento único en esta barra de sushi:";
+            document.getElementById('resultado-premio-texto').innerText = datosJuego.premioObtenido;
+            document.getElementById('pantalla-resultado').classList.remove('oculto');
+        }
+
+        function verificarYComenzar() {
+            if (datosJuego.completado) return;
+            document.getElementById('menu-principal').style.display = 'none';
+            document.getElementById('mg-sushi').classList.remove('oculto');
+        }
+
+        // Premios actualizados (con Chocodrilo y Conejo añadidos, y +1% extra sumado a los anteriores):
+        // Fase normal: Huevo básico, Camello, Hormiga, Huevo jubilado, Huevo roto, Chocodrilo, Conejo.
+        // Cuando se divide, los de 10% pasan a 5% y los de 20% pasan a 30%.
+        function sortearPremioUnico(estaDividido) {
+            let rnd = Math.random() * 100;
+            if (!estaDividido) {
+                if (rnd < 41) return "Huevo básico";
+                if (rnd < 62) return "Camello";
+                if (rnd < 73) return "Hormiga";
+                if (rnd < 84) return "Huevo jubilado";
+                if (rnd < 91.5) return "Huevo roto";
+                if (rnd < 96) return "Chocodrilo";
+                return "Conejo";
+            } else {
+                if (rnd < 45) return "Huevo básico";
+                if (rnd < 75) return "Camello";
+                if (rnd < 80) return "Hormiga";
+                if (rnd < 85) return "Huevo jubilado";
+                if (rnd < 90) return "Huevo roto";
+                if (rnd < 95) return "Chocodrilo";
+                return "Conejo";
+            }
+        }
+
+        let toquesActuales = 0;
+        let cantidadSushisActuales = 1; // 1, 2, 4, 6 u 8
+        let bloqueadoAccion = false;
+
+        function tocarSushi(e) {
+            if (bloqueadoAccion) return;
+            if (toquesActuales >= 3) return;
+
+            toquesActuales++;
+            document.getElementById('num-toques').innerText = toquesActuales;
+
+            // Crear efecto de destello visual
+            crearDestello(e);
+
+            // Probabilidades de división en cada toque:
+            // - 60% que pasen a 2 sushis
+            // - 30% que pasen de 2 a 4 sushis
+            // - 15% que pasen a 6 sushis
+            // - 7% que pasen a 8 sushis
+            let rndDiv = Math.random() * 100;
+            let nuevaCantidad = cantidadSushisActuales;
+
+            if (rndDiv < 7 && cantidadSushisActuales < 8) {
+                nuevaCantidad = 8;
+            } else if (rndDiv < 15 && cantidadSushisActuales < 6) {
+                nuevaCantidad = 6;
+            } else if (rndDiv < 30 && cantidadSushisActuales < 4) {
+                nuevaCantidad = 4;
+            } else if (rndDiv < 60 && cantidadSushisActuales < 2) {
+                nuevaCantidad = 2;
+            }
+
+            if (nuevaCantidad > cantidadSushisActuales) {
+                cantidadSushisActuales = nuevaCantidad;
+                actualizarVisualSushis();
+                lanzarEstrellasCometa();
+                document.getElementById('sushi-mensaje').innerText = `✨ ¡Se dividió en ${cantidadSushisActuales} sushis! ¡Premios mejorados!`;
+            }
+
+            if (toquesActuales === 3) {
+                bloqueadoAccion = true;
+                procesarPremioFinal();
+            }
+        }
+
+        function actualizarVisualSushis() {
+            let html = '';
+            for (let i = 0; i < cantidadSushisActuales; i++) {
+                html += '<div class="sushi-pieza">🍣</div>';
+            }
+            document.getElementById('sushis-contenedor').innerHTML = html;
+        }
+
+        function crearDestello(e) {
+            let zona = document.getElementById('zona-clic');
+            let rect = zona.getBoundingClientRect();
+            let x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left - 40;
+            let y = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top - 40;
+
+            let destello = document.createElement('div');
+            destello.className = 'efecto-destello';
+            destello.style.left = x + 'px';
+            destello.style.top = y + 'px';
+            zona.appendChild(destello);
+
+            setTimeout(() => {
+                destello.remove();
+            }, 400);
+        }
+
+        function lanzarEstrellasCometa() {
+            let contenedor = document.getElementById('sushis-contenedor');
+            for (let i = 0; i < 4; i++) {
+                let estrella = document.createElement('div');
+                estrella.className = 'cometa-estrella';
+                estrella.innerText = '⏫🌟⏫';
+                estrella.style.left = (Math.random() * 220 - 20) + 'px';
+                estrella.style.top = (Math.random() * 20 - 10) + 'px';
+                contenedor.appendChild(estrella);
+                setTimeout(() => {
+                    estrella.remove();
+                }, 600);
+            }
+        }
+
+        function procesarPremioFinal() {
+            let estaDividido = cantidadSushisActuales > 1;
+            let nombresPremios = [];
+            for (let i = 0; i < cantidadSushisActuales; i++) {
+                nombresPremios.push(sortearPremioUnico(estaDividido));
+            }
+
+            let textoResumenPremio = nombresPremios.join(', ');
+            let textoFinal = cantidadSushisActuales > 1 ? `¡Dividido (${cantidadSushisActuales} pzas)! 🎉\n${textoResumenPremio}` : `1x ${textoResumenPremio}`;
+
+            // Guardar permanentemente en localStorage
+            datosJuego.completado = true;
+            datosJuego.premioObtenido = textoFinal;
+            localStorage.setItem(CLAVE_SUSHI_UNICO, JSON.stringify(datosJuego));
+
+            document.getElementById('sushi-mensaje').innerText = "✨ ¡Premio desbloqueado!";
+
+            setTimeout(() => {
+                document.getElementById('mg-sushi').classList.add('oculto');
+                document.getElementById('titulo-resultado').innerText = "🎉 ¡Felicidades!";
+                document.getElementById('subtitulo-resultado').innerText = cantidadSushisActuales > 1 ? "¡El sushi se dividió y obtuviste múltiples premios!" : "Este es tu premio:";
+                document.getElementById('resultado-premio-texto').innerText = textoFinal;
+                document.getElementById('pantalla-resultado').classList.remove('oculto');
+            }, 1000);
+        }
+    </script>
+</body>
+  </html>
+  
